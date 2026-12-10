@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BT Global Tech | Yazılım, Veri ve Yapay Zeka Mühendisliği</title>
@@ -18,8 +18,8 @@
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:locale:alternate" content="de_DE" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/site.css?v=20261211b" />
-  <script src="assets/site.js?v=20261211b" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=20261211d" />
+  <script src="assets/site.js?v=20261211d" defer></script>
 </head>
 <body>
 
@@ -290,11 +290,16 @@
             <textarea id="message" name="message" maxlength="4000" required></textarea>
           </div>
 
+          <div class="hp-field" aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+
           <button type="submit" class="btn btn-primary btn-block" data-i18n="frm_submit">
             Talep Gönder
           </button>
 
-          <p class="form-note" data-i18n="frm_note">Butona bastığınızda e-posta uygulamanız bu bilgilerle hazırlanmış bir taslakla açılır; bilgileriniz sitemizde saklanmaz.</p>
+          <p class="form-note" data-i18n="frm_note">Bilgileriniz yalnızca talebinize yanıt vermek için e-posta ile ekibimize iletilir.</p>
 
           <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
         </form>

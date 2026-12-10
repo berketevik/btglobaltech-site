@@ -79,7 +79,10 @@ const translations = {
     frm_opt_3: "Teknoloji Danışmanlığı",
     frm_msg: "Proje veya İhtiyaç Özeti",
     frm_submit: "Talep Gönder",
-    frm_note: "Butona bastığınızda e-posta uygulamanız bu bilgilerle hazırlanmış bir taslakla açılır; bilgileriniz sitemizde saklanmaz.",
+    frm_note: "Bilgileriniz yalnızca talebinize yanıt vermek için e-posta ile ekibimize iletilir.",
+    frm_sending: "Gönderiliyor...",
+    frm_sent: "Teşekkürler, mesajınız bize ulaştı. En kısa sürede dönüş yapacağız.",
+    frm_error: "Mesajınız gönderilemedi. Lütfen info@btglobaltech.com.tr adresine doğrudan yazın.",
     frm_opening: "E-posta uygulamanız açılıyor. Açılmazsa info@btglobaltech.com.tr adresine doğrudan yazabilirsiniz.",
     mail_subject: "Proje talebi",
     meta_title: "BT Global Tech | Yazılım, Veri ve Yapay Zeka Mühendisliği",
@@ -171,7 +174,10 @@ const translations = {
     frm_opt_3: "Technology Consulting",
     frm_msg: "Project or Team Requirements",
     frm_submit: "Send Inquiry",
-    frm_note: "Pressing the button opens your email app with a pre-filled draft; your details are not stored on this website.",
+    frm_note: "Your details are sent to our team by email solely to respond to your inquiry.",
+    frm_sending: "Sending...",
+    frm_sent: "Thank you, your message has been received. We will get back to you shortly.",
+    frm_error: "Your message could not be sent. Please write to us directly at info@btglobaltech.com.tr.",
     frm_opening: "Opening your email app. If nothing happens, write to us directly at info@btglobaltech.com.tr.",
     mail_subject: "Project inquiry",
     meta_title: "BT Global Tech | Engineering & Technology Solutions",
@@ -263,7 +269,10 @@ const translations = {
     frm_opt_3: "Technologieberatung",
     frm_msg: "Projektbeschreibung / Bedarf",
     frm_submit: "Anfrage senden",
-    frm_note: "Beim Absenden öffnet sich Ihr E-Mail-Programm mit einem vorausgefüllten Entwurf; Ihre Angaben werden auf dieser Website nicht gespeichert.",
+    frm_note: "Ihre Angaben werden ausschließlich zur Beantwortung Ihrer Anfrage per E-Mail an unser Team übermittelt.",
+    frm_sending: "Wird gesendet...",
+    frm_sent: "Vielen Dank, Ihre Nachricht ist bei uns eingegangen. Wir melden uns in Kürze.",
+    frm_error: "Ihre Nachricht konnte nicht gesendet werden. Bitte schreiben Sie uns direkt an info@btglobaltech.com.tr.",
     frm_opening: "Ihr E-Mail-Programm wird geöffnet. Falls nicht, schreiben Sie uns direkt an info@btglobaltech.com.tr.",
     mail_subject: "Projektanfrage",
     meta_title: "BT Global Tech | Software-, Daten- und KI-Engineering",
@@ -422,6 +431,9 @@ const servicesData = [
 
 const CONTACT_EMAIL = "info@btglobaltech.com.tr";
 const GA_ID = "G-74P4PQTFYW";
+const FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbzgaM0HY839UjAYrKpuew1vJaPsdTrEa2eihJUFlr5qg-0vSeBlhDX5aJmkk5ysUDRChw/exec";
+const formReadyAt = Date.now();
+let formStatusKey = "";
 const CONSENT_KEY = "bttech-consent";
 const CONSENT_MAX_AGE_DAYS = 365;
 let analyticsLoaded = false;
@@ -568,9 +580,8 @@ function applyLanguage(lang) {
     btn.setAttribute("aria-pressed", active ? "true" : "false");
   });
 
-  const status = document.getElementById("formStatus");
-  if (status.classList.contains("success")) {
-    status.textContent = dict.frm_opening;
+  if (formStatusKey) {
+    document.getElementById("formStatus").textContent = dict[formStatusKey];
   }
 
   try {
@@ -613,11 +624,15 @@ navLinks.querySelectorAll("a").forEach((link) => {
   });
 });
 
-document.getElementById("contactForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const form = e.target;
+function setFormStatus(key, kind) {
+  const status = document.getElementById("formStatus");
+  formStatusKey = key;
+  status.textContent = translations[currentLang][key];
+  status.className = "form-status " + kind;
+}
+
+function openMailDraft(form, data) {
   const dict = translations[currentLang];
-  const data = new FormData(form);
   const model = form.elements.model;
   const lines = [
     `${dict.frm_name}: ${data.get("name")}`,
@@ -628,11 +643,41 @@ document.getElementById("contactForm").addEventListener("submit", (e) => {
     data.get("message")
   ];
   const subject = `${dict.mail_subject}: ${data.get("company")}`;
-  const status = document.getElementById("formStatus");
-  status.textContent = dict.frm_opening;
-  status.className = "form-status success";
-  track("generate_lead", { form_id: "contact", engagement_model: model.value, language: currentLang });
+  setFormStatus("frm_opening", "success");
+  track("generate_lead", { form_id: "contact", engagement_model: model.value, language: currentLang, method: "mailto" });
   window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\r\n"))}`;
+}
+
+document.getElementById("contactForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  if (!FORM_ENDPOINT) {
+    openMailDraft(form, data);
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  const body = new URLSearchParams();
+  ["name", "company", "email", "model", "message", "website"].forEach((k) => body.append(k, data.get(k) || ""));
+  body.append("lang", currentLang);
+  body.append("elapsed", String(Date.now() - formReadyAt));
+  button.disabled = true;
+  setFormStatus("frm_sending", "info");
+  try {
+    const res = await fetch(FORM_ENDPOINT, { method: "POST", body });
+    const result = await res.json();
+    if (!result.ok) {
+      throw new Error(result.error || "failed");
+    }
+    setFormStatus("frm_sent", "success");
+    track("generate_lead", { form_id: "contact", engagement_model: data.get("model"), language: currentLang, method: "form" });
+    form.reset();
+  } catch (err) {
+    setFormStatus("frm_error", "error");
+    track("form_error", { form_id: "contact" });
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.querySelectorAll("[data-cta]").forEach((el) => {
