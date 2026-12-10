@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://btglobaltech.com.tr/sitemap.xml
