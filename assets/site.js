@@ -84,6 +84,10 @@ const translations = {
     mail_subject: "Proje talebi",
     meta_title: "BT Tech | Yazılım, Veri ve Yapay Zeka Mühendisliği",
     meta_desc: "BT Tech; yazılım geliştirme, veri mühendisliği, iş zekası, yapay zeka, bulut teknolojileri ve iş süreçleri otomasyonu alanlarında uçtan uca mühendislik çözümleri sunar.",
+    consent_text: "Sitemizi geliştirmek için, onay verirseniz Google Analytics ile kullanım istatistikleri topluyoruz. Reklam amaçlı çerez kullanmıyoruz. Tercihinizi sayfanın altındaki “Çerez tercihleri” bağlantısından istediğiniz zaman değiştirebilirsiniz.",
+    consent_accept: "Kabul et",
+    consent_reject: "Reddet",
+    consent_settings: "Çerez tercihleri",
     footer_sub: "Mühendislik ve Teknoloji Çözümleri",
     footer_rights: "Tüm hakları saklıdır."
   },
@@ -172,6 +176,10 @@ const translations = {
     mail_subject: "Project inquiry",
     meta_title: "BT Tech | Engineering & Technology Solutions",
     meta_desc: "BT Tech delivers end-to-end engineering across software development, data engineering, BI, AI, cloud technologies, and business process automation.",
+    consent_text: "With your consent, we use Google Analytics to collect usage statistics that help us improve this site. We do not use advertising cookies. You can change your choice at any time via “Cookie preferences” at the bottom of the page.",
+    consent_accept: "Accept",
+    consent_reject: "Reject",
+    consent_settings: "Cookie preferences",
     footer_sub: "Engineering & Technology Solutions",
     footer_rights: "All rights reserved."
   },
@@ -260,6 +268,10 @@ const translations = {
     mail_subject: "Projektanfrage",
     meta_title: "BT Tech | Software-, Daten- und KI-Engineering",
     meta_desc: "BT Tech bietet End-to-End-Engineering in Softwareentwicklung, Data Engineering, BI, KI, Cloud-Technologien und Prozessautomatisierung.",
+    consent_text: "Mit Ihrer Einwilligung erfassen wir mit Google Analytics Nutzungsstatistiken, um diese Website zu verbessern. Wir verwenden keine Werbe-Cookies. Ihre Auswahl können Sie jederzeit über „Cookie-Einstellungen“ am Seitenende ändern.",
+    consent_accept: "Akzeptieren",
+    consent_reject: "Ablehnen",
+    consent_settings: "Cookie-Einstellungen",
     footer_sub: "Ingenieur- und Technologielösungen",
     footer_rights: "Alle Rechte vorbehalten."
   }
@@ -409,6 +421,92 @@ const servicesData = [
 ];
 
 const CONTACT_EMAIL = "info@btglobaltech.com.tr";
+const GA_ID = "G-74P4PQTFYW";
+const CONSENT_KEY = "bttech-consent";
+const CONSENT_MAX_AGE_DAYS = 365;
+let analyticsLoaded = false;
+
+window.dataLayer = window.dataLayer || [];
+function gtag() {
+  window.dataLayer.push(arguments);
+}
+
+function readConsent() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CONSENT_KEY) || "null");
+    if (!raw || !raw.value || !raw.at) {
+      return null;
+    }
+    const ageDays = (Date.now() - raw.at) / 86400000;
+    return ageDays > CONSENT_MAX_AGE_DAYS ? null : raw.value;
+  } catch (err) {
+    return null;
+  }
+}
+
+function saveConsent(value) {
+  try {
+    localStorage.setItem(CONSENT_KEY, JSON.stringify({ value, at: Date.now() }));
+  } catch (err) {}
+}
+
+function loadAnalytics() {
+  if (analyticsLoaded || !GA_ID) {
+    return;
+  }
+  analyticsLoaded = true;
+  gtag("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: "granted"
+  });
+  gtag("js", new Date());
+  gtag("config", GA_ID, {
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false
+  });
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`;
+  document.head.appendChild(script);
+}
+
+function clearAnalyticsCookies() {
+  const host = window.location.hostname;
+  document.cookie.split(";").forEach((c) => {
+    const name = c.split("=")[0].trim();
+    if (name === "_ga" || name.startsWith("_ga_")) {
+      [host, "." + host.replace(/^www\./, "")].forEach((domain) => {
+        document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
+      });
+      document.cookie = `${name}=; Max-Age=0; path=/`;
+    }
+  });
+}
+
+function track(eventName, params) {
+  if (analyticsLoaded) {
+    gtag("event", eventName, params || {});
+  }
+}
+
+function showConsentBanner(show) {
+  document.getElementById("consentBanner").hidden = !show;
+}
+
+function setConsent(value) {
+  const previous = readConsent();
+  saveConsent(value);
+  showConsentBanner(false);
+  if (value === "granted") {
+    loadAnalytics();
+  } else if (previous === "granted" || analyticsLoaded) {
+    gtag("consent", "update", { analytics_storage: "denied" });
+    clearAnalyticsCookies();
+    window.location.reload();
+  }
+}
 const LANG_KEY = "bttech-lang";
 let currentLang = "tr";
 let currentFilter = "all";
@@ -483,7 +581,13 @@ function applyLanguage(lang) {
 }
 
 document.querySelectorAll(".lang-btn").forEach((btn) => {
-  btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+  btn.addEventListener("click", () => {
+    const previous = currentLang;
+    applyLanguage(btn.dataset.lang);
+    if (previous !== currentLang) {
+      track("language_change", { language: currentLang, previous_language: previous });
+    }
+  });
 });
 
 document.querySelectorAll(".filter-btn").forEach((btn) => {
@@ -492,6 +596,7 @@ document.querySelectorAll(".filter-btn").forEach((btn) => {
     document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     renderServices();
+    track("filter_select", { filter: currentFilter });
   });
 });
 
@@ -526,8 +631,28 @@ document.getElementById("contactForm").addEventListener("submit", (e) => {
   const status = document.getElementById("formStatus");
   status.textContent = dict.frm_opening;
   status.className = "form-status success";
+  track("generate_lead", { form_id: "contact", engagement_model: model.value, language: currentLang });
   window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\r\n"))}`;
 });
+
+document.querySelectorAll("[data-cta]").forEach((el) => {
+  el.addEventListener("click", () => track("cta_click", { cta_id: el.dataset.cta }));
+});
+
+document.querySelectorAll('a[href^="mailto:"]').forEach((el) => {
+  el.addEventListener("click", () => track("contact_email_click", { link_location: "contact_box" }));
+});
+
+document.getElementById("consentAccept").addEventListener("click", () => setConsent("granted"));
+document.getElementById("consentReject").addEventListener("click", () => setConsent("denied"));
+document.getElementById("consentSettings").addEventListener("click", () => showConsentBanner(true));
+
+const storedConsent = readConsent();
+if (storedConsent === "granted") {
+  loadAnalytics();
+} else if (storedConsent !== "denied") {
+  showConsentBanner(true);
+}
 
 let initialLang = "tr";
 try {

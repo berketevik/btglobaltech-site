@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BT Tech | Yazılım, Veri ve Yapay Zeka Mühendisliği</title>
@@ -18,8 +18,8 @@
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:locale:alternate" content="de_DE" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/site.css?v=20261210" />
-  <script src="assets/site.js?v=20261210" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=20261211" />
+  <script src="assets/site.js?v=20261211" defer></script>
 </head>
 <body>
 
@@ -44,7 +44,7 @@
           <button class="lang-btn" data-lang="en" type="button" aria-pressed="false">EN</button>
           <button class="lang-btn" data-lang="de" type="button" aria-pressed="false">DE</button>
         </div>
-        <a href="#contact" class="btn btn-primary nav-cta-desktop" data-i18n="nav_cta">Teklif / Görüşme</a>
+        <a href="#contact" class="btn btn-primary nav-cta-desktop" data-i18n="nav_cta" data-cta="nav">Teklif / Görüşme</a>
         <button class="mobile-toggle" id="mobileToggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">☰</button>
       </div>
     </div>
@@ -60,8 +60,8 @@
           BT Tech; yazılım geliştirme, veri mühendisliği, iş zekası, yapay zeka, bulut teknolojileri ve iş süreçleri otomasyonu alanlarında ölçeklenebilir, güvenilir ve sürdürülebilir sistemler geliştirir.
         </p>
         <div class="hero-cta">
-          <a href="#contact" class="btn btn-primary" data-i18n="hero_cta_primary">Proje Görüşmesi Planla</a>
-          <a href="#capabilities" class="btn btn-outline-light" data-i18n="hero_cta_secondary">Yetkinliklerimizi İncele</a>
+          <a href="#contact" class="btn btn-primary" data-i18n="hero_cta_primary" data-cta="hero_primary">Proje Görüşmesi Planla</a>
+          <a href="#capabilities" class="btn btn-outline-light" data-i18n="hero_cta_secondary" data-cta="hero_secondary">Yetkinliklerimizi İncele</a>
         </div>
       </div>
 
@@ -306,8 +306,16 @@
   <footer>
     <div class="container footer-inner">
       <div><span class="footer-brand">BT Tech</span><span class="footer-sep" aria-hidden="true">·</span><span data-i18n="footer_sub">Mühendislik ve Teknoloji Çözümleri</span></div>
-      <div>© 2026 BT Tech. <span data-i18n="footer_rights">Tüm hakları saklıdır.</span></div>
+      <div>© 2026 BT Tech. <span data-i18n="footer_rights">Tüm hakları saklıdır.</span><span class="footer-sep" aria-hidden="true">·</span><button type="button" class="footer-link" id="consentSettings" data-i18n="consent_settings">Çerez tercihleri</button></div>
     </div>
   </footer>
+
+  <div class="consent-banner" id="consentBanner" role="region" aria-label="Cookie consent" hidden>
+    <p data-i18n="consent_text">Sitemizi geliştirmek için, onay verirseniz Google Analytics ile kullanım istatistikleri topluyoruz. Reklam amaçlı çerez kullanmıyoruz. Tercihinizi sayfanın altındaki “Çerez tercihleri” bağlantısından istediğiniz zaman değiştirebilirsiniz.</p>
+    <div class="consent-actions">
+      <button type="button" class="btn btn-consent" id="consentReject" data-i18n="consent_reject">Reddet</button>
+      <button type="button" class="btn btn-consent" id="consentAccept" data-i18n="consent_accept">Kabul et</button>
+    </div>
+  </div>
 </body>
 </html>
